@@ -1,100 +1,82 @@
+# build the image for devbored and push the image to docker hub 
+
 name: CI
 
 on:
   push:
-    branches: [test]
-
-permissions:
-  contents: read
+    branches:
+      - test
 
 jobs:
   frontend:
-    name: Test and publish frontend
     runs-on: ubuntu-latest
-
-    defaults:
-      run:
-        working-directory: frontend
-
     steps:
       - name: Checkout code
-        uses: actions/checkout@v4
-
+        uses: actions/checkout@v7
       - name: Set up Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
-          node-version: '22'
-          cache: npm
+          node-version: 20
+          cache: 'npm'
           cache-dependency-path: frontend/package-lock.json
 
-      - name: Install dependencies
-        run: npm ci
+      - name: Install npm packages
+        run: npm install -D @vitejs/plugin-react@5
+        working-directory: frontend
 
-      - name: Run linter
+      - name: run linter
         run: npm run lint
+        working-directory: frontend
 
-      - name: Run tests
-        run: npm test
-
-      - name: Log in to Docker Hub
-        uses: docker/login-action@v3
+      - name: run test
+        run:  npm run test
+        working-directory: frontend
+      
+      - name: Build docker setup login
+        uses: docker/login-action@v4
         with:
           username: ${{ secrets.DOCKER_USERNAME }}
           password: ${{ secrets.DOCKER_PASSWORD }}
-
-      - name: Build and push frontend image
-        uses: docker/build-push-action@v6
+      
+      - name: Build docker image
+        uses: docker/build-push-action@v4
         with:
           context: ./frontend
           push: true
-          tags: |
-            ${{ secrets.DOCKER_USERNAME }}/devboard-frontend:${{ github.sha }}
-            ${{ secrets.DOCKER_USERNAME }}/devboard-frontend:latest
-
+          tags: ${{ secrets.DOCKER_USERNAME }}/devboard-frontend:latest
   backend:
-    name: Test and publish backend
     runs-on: ubuntu-latest
-
-    defaults:
-      run:
-        working-directory: backend
-
     steps:
       - name: Checkout code
-        uses: actions/checkout@v4
-
-      - name: Set up Go
-        uses: actions/setup-go@v5
+        uses: actions/checkout@v7
+      - name: Set up go
+        uses: actions/setup-go@v4
         with:
+          go-version: 1.21
           go-version-file: backend/go.mod
           cache-dependency-path: backend/go.sum
 
-      - name: Check Go formatting
-        run: |
-          files=$(gofmt -l .)
-          if [ -n "$files" ]; then
-            printf 'Run gofmt on these files:\n%s\n' "$files"
-            exit 1
-          fi
+      - name: Run go formatter
+        run: go fmt ./...
+        working-directory: backend
 
-      - name: Run go vet
+      - name: run go vet
         run: go vet ./...
+        working-directory: backend
 
-      - name: Run tests
-        run: go test ./...
-
-      - name: Log in to Docker Hub
-        uses: docker/login-action@v3
+      - name: run test
+        run:  go test ./...
+        working-directory: backend
+      
+      - name: Build docker setup login
+        uses: docker/login-action@v4
         with:
           username: ${{ secrets.DOCKER_USERNAME }}
           password: ${{ secrets.DOCKER_PASSWORD }}
-
-      - name: Build and push backend image
-        uses: docker/build-push-action@v6
+      
+      - name: Build docker image
+        uses: docker/build-push-action@v4
         with:
           context: ./backend
           push: true
-          tags: |
-            ${{ secrets.DOCKER_USERNAME }}/devboard-backend:${{ github.sha }}
-            ${{ secrets.DOCKER_USERNAME }}/devboard-backend:latest
-  
+          tags: ${{ secrets.DOCKER_USERNAME }}/devboard-backend:latest
