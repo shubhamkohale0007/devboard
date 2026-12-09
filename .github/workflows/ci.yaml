@@ -1,7 +1,6 @@
 # build the image for devbored and push the image to docker hub 
 
-name: ci
-
+name: CI
 on:
   push:
     branches:
