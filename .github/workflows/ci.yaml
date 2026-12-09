@@ -21,9 +21,8 @@ jobs:
           cache-dependency-path: frontend/package-lock.json
 
       - name: Install npm packages
-        run: npm  install
+        run: npm install -D @vitejs/plugin-react@5
         working-directory: frontend
-        
 
       - name: run linter
         run: npm run lint
